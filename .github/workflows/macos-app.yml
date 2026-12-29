@@ -1,0 +1,55 @@
+name: macOS build
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        default: ''
+    outputs:
+      artifact:
+        value: ${{ jobs.build.outputs.artifact }}
+      artifact_id:
+        value: ${{ jobs.build.outputs.artifact_id }}
+permissions:
+  contents: read
+jobs:
+  build:
+    if: >-
+      github.repository_owner == 'neural-harmonics' &&
+      contains(fromJSON('["1514076858","1495609292","1517128657"]'), github.repository_id) &&
+      github.actor_id == '3001087' && github.triggering_actor == github.actor &&
+      ((contains(fromJSON('["push","workflow_dispatch"]'), github.event_name) &&
+        (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && !github.event.deleted) ||
+       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.id == github.event.repository.id &&
+        github.event.pull_request.user.id == 3001087))
+    runs-on: self-hosted
+    timeout-minutes: 60
+    outputs:
+      artifact: ${{ steps.native.outputs.artifact }}
+      artifact_id: ${{ steps.native.outputs.artifact_id }}
+    env:
+      VERSION: ${{ inputs.version }}
+      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/build
+        id: native
+  pinned:
+    if: >-
+      github.repository_owner == 'neural-harmonics' && github.repository_id == '1514386277' &&
+      github.actor_id == '3001087' && github.triggering_actor == github.actor &&
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: self-hosted
+    environment: source-read
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/build
+        with:
+          source-key: ${{ secrets.SOURCE_APP_KEY }}

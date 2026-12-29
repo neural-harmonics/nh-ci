@@ -1,0 +1,23 @@
+name: Swift package
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  build:
+    if: >-
+      github.repository_owner == 'neural-harmonics' &&
+      contains(fromJSON('["1514076226","1515468384","1514282763"]'), github.repository_id) &&
+      github.actor_id == '3001087' && github.triggering_actor == github.actor &&
+      ((github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.deleted) ||
+       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.id == github.event.repository.id &&
+        github.event.pull_request.user.id == 3001087))
+    runs-on: self-hosted
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/build
