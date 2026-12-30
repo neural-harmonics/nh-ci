@@ -4,13 +4,32 @@ on:
 permissions:
   contents: read
 jobs:
-  build:
+  authorize:
     if: >-
       github.repository_owner == 'neural-harmonics' &&
       contains(fromJSON('["1514076226","1515468384","1514282763"]'), github.repository_id) &&
       ((github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.deleted) ||
        (github.event_name == 'pull_request' && github.event.pull_request.head.repo.id == github.event.repository.id &&
-        github.base_ref == 'main' && github.event.pull_request.author_association == 'MEMBER'))
+        github.event.pull_request.base.ref == 'main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify access before scheduling native builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            test -n "$PR_AUTHOR"
+            permission=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$PR_AUTHOR/permission" --jq .permission)
+            case "$permission" in
+              admin|write) ;;
+              *) echo "::error::The PR author needs repository write access"; exit 1 ;;
+            esac
+          fi
+  build:
+    needs: authorize
     runs-on: self-hosted
     timeout-minutes: 60
     env:
